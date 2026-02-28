@@ -12,6 +12,7 @@ State adapters handle persistent storage for thread subscriptions, distributed l
 
 | Adapter | Package | Persistence | Multi-instance | Use case |
 |---------|---------|-------------|----------------|----------|
+| [Convex](/docs/state/convex) | `@chat-adapter/state-convex` | Yes | Yes | Production (Convex-native) |
 | [Redis](/docs/state/redis) | `@chat-adapter/state-redis` | Yes | Yes | Production (recommended) |
 | [ioredis](/docs/state/ioredis) | `@chat-adapter/state-ioredis` | Yes | Yes | Production (Cluster/Sentinel) |
 | [Memory](/docs/state/memory) | `@chat-adapter/state-memory` | No | No | Development and testing |
@@ -20,7 +21,7 @@ State adapters handle persistent storage for thread subscriptions, distributed l
 
 ### Thread subscriptions
 
-When your bot calls `thread.subscribe()`, the state adapter persists that subscription. On subsequent webhooks, the SDK checks subscriptions to route messages to `onSubscribedMessage` handlers. With Redis, subscriptions survive restarts and work across multiple instances.
+When your bot calls `thread.subscribe()`, the state adapter persists that subscription. On subsequent webhooks, the SDK checks subscriptions to route messages to `onSubscribedMessage` handlers. With persistent adapters (Redis, ioredis, Convex), subscriptions survive restarts and work across multiple instances.
 
 ### Distributed locking
 
