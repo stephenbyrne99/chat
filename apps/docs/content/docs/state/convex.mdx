@@ -1,0 +1,99 @@
+---
+title: Convex
+description: Production state adapter that stores subscriptions, locks, and cache in your Convex deployment.
+type: reference
+prerequisites:
+  - /docs/getting-started
+---
+
+Use Convex as your state backend when you want chat state synchronized with your existing Convex app.
+
+## Installation
+
+```sh title="Terminal"
+pnpm add @chat-adapter/state-convex @chat-adapter/state-convex-component
+```
+
+## Setup
+
+### 1) Install the Convex component
+
+```typescript title="convex/convex.config.ts" lineNumbers
+import { defineApp } from "convex/server";
+import chatStateComponent from "@chat-adapter/state-convex-component/convex.config.js";
+
+const app = defineApp();
+
+app.use(chatStateComponent, { name: "chatState" });
+
+export default app;
+```
+
+### 2) Expose public HTTP wrappers in your app
+
+Component functions are internal to the app runtime, so expose wrapper functions from your own Convex module:
+
+```typescript title="convex/chatState.ts" lineNumbers
+import { components } from "./_generated/api";
+import { createChatStateHttpApi } from "@chat-adapter/state-convex-component";
+
+export const { queryState, mutateState } = createChatStateHttpApi(
+  components.chatState
+);
+```
+
+### 3) Configure Chat SDK with Convex state
+
+```typescript title="lib/bot.ts" lineNumbers
+import { Chat } from "chat";
+import { createConvexState } from "@chat-adapter/state-convex";
+
+const bot = new Chat({
+  userName: "mybot",
+  adapters: { /* ... */ },
+  state: createConvexState({
+    url: process.env.CONVEX_URL!,
+    // authToken: process.env.CONVEX_AUTH_TOKEN, // optional
+    // defaults:
+    // queryPath: "chatState:queryState"
+    // mutationPath: "chatState:mutateState"
+  }),
+});
+```
+
+`createConvexState()` also auto-detects:
+
+- `CONVEX_URL`
+- `CONVEX_AUTH_TOKEN` (optional)
+
+### Custom wrapper module name
+
+If your wrappers live in a different module file, generate matching paths:
+
+```typescript title="lib/bot.ts"
+import { createChatStateHttpPaths } from "@chat-adapter/state-convex-component";
+
+const paths = createChatStateHttpPaths("customChatState");
+// paths.queryPath => "customChatState:queryState"
+// paths.mutationPath => "customChatState:mutateState"
+```
+
+## Configuration
+
+| Option | Required | Description |
+|--------|----------|-------------|
+| `url` | No* | Convex deployment URL (auto-detected from `CONVEX_URL`) |
+| `authToken` | No | Convex auth token sent as `Authorization` header |
+| `keyPrefix` | No | Namespace for all records (default: `"chat-sdk"`) |
+| `queryPath` | No | Query function path (default: `"chatState:queryState"`) |
+| `mutationPath` | No | Mutation function path (default: `"chatState:mutateState"`) |
+| `logger` | No | Logger instance (defaults to `ConsoleLogger("info")`) |
+
+*`url` or `CONVEX_URL` is required.
+
+## Features
+
+- Persistent subscriptions across restarts
+- Distributed locking across multiple instances
+- TTL cache support
+- Namespace/key prefix isolation for multi-bot deployments
